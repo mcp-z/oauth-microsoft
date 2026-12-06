@@ -23,8 +23,6 @@ describe('DCR Integration Test (Microsoft)', () => {
       this.skip();
     }
 
-    this.timeout(120000); // 2 minutes for manual OAuth flow
-
     // DCR credentials - completely separate from loopback credentials
     const clientId = requiredEnv('MS_TEST_DCR_CLIENT_ID');
     const clientSecret = process.env.MS_TEST_DCR_CLIENT_SECRET;
@@ -115,8 +113,6 @@ describe('DCR Integration Test (Microsoft)', () => {
       console.log('\n⚠️  Skipped: Set TEST_INCLUDE_MANUAL=true to run expired token re-auth test\n');
       this.skip();
     }
-
-    this.timeout(120000); // 2 minutes for manual OAuth flow
 
     // DCR credentials - completely separate from loopback credentials
     const clientId = requiredEnv('MS_TEST_DCR_CLIENT_ID');
