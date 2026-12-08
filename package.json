@@ -61,7 +61,7 @@
     "zod": "^4.2.0"
   },
   "devDependencies": {
-    "@mcp-z/client": "^2.5.0",
+    "@mcp-z/client": "^2.8.0",
     "@microsoft/microsoft-graph-client": "^3.0.0",
     "@modelcontextprotocol/client": "^2.0.0",
     "@modelcontextprotocol/node": "^2.0.0",

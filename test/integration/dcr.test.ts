@@ -73,7 +73,7 @@ describe('DCR Integration Test (Microsoft)', () => {
         const testTokenStore = new Keyv();
 
         const client = await registry.connect('test-dcr', {
-          dcrAuthenticator: { tokenStore: testTokenStore },
+          oauth: { tokenStore: testTokenStore },
           logger,
         });
         console.log('✅ Connected to MCP server with Microsoft DCR authentication');
@@ -170,7 +170,7 @@ describe('DCR Integration Test (Microsoft)', () => {
 
         // This should detect expired tokens and trigger full re-auth flow
         const client = await registry.connect('test-dcr', {
-          dcrAuthenticator: { tokenStore: testTokenStore },
+          oauth: { tokenStore: testTokenStore },
           logger,
         });
 
