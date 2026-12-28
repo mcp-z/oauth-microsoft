@@ -40,13 +40,12 @@ interface TokenResponse {
   token_type?: string;
 }
 
-type PendingAuth = {
-  codeVerifier: string;
-  createdAt: number;
+type PendingAuth =
+  | { codeVerifier: string; createdAt: number; completedAt?: undefined; email?: undefined }
   // populated when callback completes successfully
-  completedAt?: number;
-  email?: string;
-};
+  | { codeVerifier: string; createdAt: number; completedAt: number; email: string };
+
+type AuthUrlFlow = Extract<AuthFlowDescriptor, { kind: 'auth_url' }> & { state: string };
 
 const OAUTH_TIMEOUT_MS = 5 * 60 * 1000;
 const OAUTH_POLL_MS = 500;
@@ -156,6 +155,31 @@ export class LoopbackOAuthProvider implements OAuth2TokenStorageProvider {
     logger.info('Starting ephemeral OAuth flow', { service, headless: this.config.headless });
     const descriptor = await this.startEphemeralOAuthFlow();
     throw new AuthRequiredError(descriptor);
+  }
+
+  /** Sign in a new account: open the browser once, wait for the callback, return the email. Headless throws auth_url. */
+  async login(): Promise<string> {
+    const { logger, service, tenantId, clientId, scope, redirectUri } = this.config;
+
+    let flow: AuthUrlFlow;
+    if (redirectUri) {
+      const { verifier: codeVerifier, challenge: codeChallenge } = generatePKCE();
+      const stateId = randomUUID();
+      await this.createPendingAuth({ state: stateId, codeVerifier });
+      this.trackFlow(stateId);
+      const url = this.buildAuthUrl({ tenantId, clientId, scope, redirectUri, codeChallenge, state: stateId });
+      flow = { kind: 'auth_url', provider: service, url, state: stateId };
+    } else {
+      flow = await this.startEphemeralOAuthFlow();
+    }
+    if (this.config.headless) throw new AuthRequiredError(flow);
+
+    openUrl(flow.url).catch((e: unknown) => {
+      logger.info('Failed to open browser automatically', { error: e instanceof Error ? e.message : String(e) });
+    });
+    const { email } = await this.waitForOAuthCompletion(flow.state);
+    await this.deletePendingAuth(flow.state);
+    return email;
   }
 
   /**
@@ -384,7 +408,7 @@ export class LoopbackOAuthProvider implements OAuth2TokenStorageProvider {
    * Wait until pending auth is marked completed, its callback fails, or the wait times out.
    * Used by middleware after opening auth URL in non-headless mode.
    */
-  private async waitForOAuthCompletion(state: string): Promise<{ email?: string }> {
+  private async waitForOAuthCompletion(state: string): Promise<{ email: string }> {
     const { tokenStore } = this.config;
     const key = this.pendingKey(state);
     const start = Date.now();
@@ -534,7 +558,7 @@ export class LoopbackOAuthProvider implements OAuth2TokenStorageProvider {
    * Starts the ephemeral loopback server and returns an AuthRequiredError(auth_url).
    * Middleware will open+poll and then retry in the same call.
    */
-  private async startEphemeralOAuthFlow(): Promise<AuthFlowDescriptor> {
+  private async startEphemeralOAuthFlow(): Promise<AuthUrlFlow> {
     const { clientId, tenantId, scope, headless, logger, redirectUri: configRedirectUri, service } = this.config;
 
     // Server listen configuration (where ephemeral server binds)
@@ -667,6 +691,7 @@ export class LoopbackOAuthProvider implements OAuth2TokenStorageProvider {
       kind: 'auth_url',
       provider: service,
       url: authUrl,
+      state: stateId,
     };
   }
 

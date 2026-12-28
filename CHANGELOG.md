@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.6.0] - 2026-12-28
+
+### Added
+
+- `LoopbackOAuthProvider.login()` signs in and resolves to the email that signed in, so `@mcp-z/oauth`'s `account-switch` can add another account. With `headless: true` it throws `AuthRequiredError` with an `auth_url` descriptor and opens no browser; otherwise it opens the browser once and waits for the callback. Requires `@mcp-z/oauth` 2.4.0 or later for `AccountAuthProvider.login()`.
+
 ## [2.5.0] - 2026-11-21
 
 ### Added

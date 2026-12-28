@@ -9,7 +9,7 @@
  */
 
 import '../../lib/env-loader.ts';
-import { addAccount, type CachedToken, createAccountKey, createServiceKey, getActiveAccount, getToken, removeAccount, setActiveAccount } from '@mcp-z/oauth';
+import { addAccount, type CachedToken, createAccountKey, createLoopback, createServiceKey, getActiveAccount, getToken, removeAccount, setActiveAccount } from '@mcp-z/oauth';
 import { AuthRequiredError, type EnrichedExtra, LoopbackOAuthProvider, type ToolModule } from '@mcp-z/oauth-microsoft';
 import type { CallToolResult } from '@modelcontextprotocol/server';
 import assert from 'assert';
@@ -757,5 +757,54 @@ describe('LoopbackOAuthProvider Middleware - Error Handling', () => {
 
     const aliceResult = await (wrapped.handler as AuthRequiredHandler)({}, createTestExtra({ mcpReq: { _meta: { accountId: 'user-a@example.com' } } }));
     assert.strictEqual(aliceResult.structuredContent?.result?.type, 'auth_required');
+  });
+});
+
+describe('LoopbackOAuthProvider - login()', () => {
+  it('headless login() throws auth_url carrying a state and opens no browser', async () => {
+    const auth = new LoopbackOAuthProvider({
+      service: 'outlook',
+      clientId: config.clientId,
+      clientSecret: config.clientSecret || undefined,
+      tenantId: config.tenantId || 'common',
+      scope: MS_SCOPE,
+      headless: true,
+      logger,
+      tokenStore: new Keyv(),
+    });
+
+    await assert.rejects(
+      () => auth.login(),
+      (error: unknown) => {
+        assert.ok(error instanceof AuthRequiredError);
+        assert.strictEqual(error.descriptor.kind, 'auth_url');
+        if (error.descriptor.kind !== 'auth_url') return false;
+        assert.ok(new URL(error.descriptor.url).searchParams.get('state'), 'auth URL carries a state');
+        return true;
+      }
+    );
+  });
+
+  it('account-switch for a new email with a headless provider rejects with the sign-in URL', async () => {
+    const store = new Keyv();
+    const auth = new LoopbackOAuthProvider({
+      service: 'outlook',
+      clientId: config.clientId,
+      clientSecret: config.clientSecret || undefined,
+      tenantId: config.tenantId || 'common',
+      scope: MS_SCOPE,
+      headless: true,
+      logger,
+      tokenStore: store,
+    });
+
+    const { tools } = createLoopback({ service: 'outlook', store, logger, auth });
+    const switchTool = tools.find((t) => t.name === 'account-switch');
+    assert.ok(switchTool);
+
+    await assert.rejects(
+      () => switchTool.handler({ email: 'new-user@example.com' }),
+      (error: Error) => /https?:\/\/\S+state=/.test(error.message)
+    );
   });
 });
