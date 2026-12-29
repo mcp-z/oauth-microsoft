@@ -34,6 +34,7 @@ describe('DCR Integration Test (Microsoft)', () => {
     const port = parseInt(redirectUrl.port, 10);
     const baseUrl = `${redirectUrl.protocol}//${redirectUrl.host}`;
 
+    const redirects: string[] = [];
     let dcrCleanup: (() => Promise<void>) | undefined;
     try {
       // Note: CLI uses isolated token store per test - no production files touched
@@ -47,6 +48,7 @@ describe('DCR Integration Test (Microsoft)', () => {
         clientId,
         ...(clientSecret && { clientSecret }),
         tenantId,
+        onCallbackRedirect: (location) => redirects.push(location),
       });
       dcrCleanup = serverResult.close;
       console.log(`✅ Microsoft DCR server running at ${serverResult.url}`);
@@ -91,6 +93,13 @@ describe('DCR Integration Test (Microsoft)', () => {
         const echoContent = echoResult.json<{ accountId?: string }>();
         assert.ok(echoContent.accountId, 'Should have accountId from Microsoft Graph API call');
         console.log(`✅ Provider tokens validated - user email: ${echoContent.accountId}`);
+
+        // The real sign-in above went through the router's provider exchange; its redirect back to the client carries iss.
+        assert.ok(redirects.length >= 1, 'the sign-in must have produced a callback redirect');
+        const redirect = new URL(redirects[redirects.length - 1] as string);
+        assert.ok(redirect.searchParams.get('code'), 'the redirect must carry the authorization code');
+        assert.ok(redirect.searchParams.get('state'), 'the redirect must carry the client state');
+        assert.strictEqual(redirect.searchParams.get('iss'), baseUrl, 'iss must be the issuer the metadata advertises');
 
         console.log('✅ Microsoft DCR integration test passed!');
       } catch (error) {

@@ -37,6 +37,9 @@ export interface DcrTestServerConfig {
 
   /** Optional pre-configured store (for automated testing) */
   store?: Keyv;
+
+  /** Receives the Location of every /oauth/callback redirect the router sends back to the client (what the client's browser is sent to) */
+  onCallbackRedirect?: (location: string) => void;
 }
 
 /**
@@ -170,6 +173,18 @@ export async function startDcrTestServer(config: DcrTestServerConfig): Promise<{
 
   // Mount MCP router at /mcp
   app.use('/mcp', mcpRouter);
+
+  // Observe the redirect the router sends to the client after the provider exchange
+  if (config.onCallbackRedirect) {
+    const onCallbackRedirect = config.onCallbackRedirect;
+    app.use('/oauth/callback', (_req, res, next) => {
+      res.once('finish', () => {
+        const location = res.getHeader('location');
+        if (typeof location === 'string') onCallbackRedirect(location);
+      });
+      next();
+    });
+  }
 
   // Create DCR router
   const dcrRouter = createDcrRouter({
