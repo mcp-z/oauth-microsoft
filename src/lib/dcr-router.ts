@@ -206,6 +206,7 @@ export function createDcrRouter(config: DcrRouterConfig): express.Router {
       res.status(201).json(client);
     } catch (error) {
       if (storeFailed) {
+        logger.error('Failed to store registered client', { error: error instanceof Error ? error.message : String(error) });
         res.status(500).json({ error: 'server_error', error_description: 'Failed to store registered client' });
         return;
       }

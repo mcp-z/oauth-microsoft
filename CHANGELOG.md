@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.6.5] - 2026-12-30
+
+### Fixed
+
+- A client registration that fails because the token store cannot be written now logs the store's error; the response is still `500 server_error`.
+
 ## [2.6.3] - 2026-12-29
 
 ### Fixed
