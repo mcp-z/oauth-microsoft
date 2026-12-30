@@ -175,7 +175,7 @@ export class LoopbackOAuthProvider implements OAuth2TokenStorageProvider {
     if (this.config.headless) throw new AuthRequiredError(flow);
 
     openUrl(flow.url).catch((e: unknown) => {
-      logger.info('Failed to open browser automatically', { error: e instanceof Error ? e.message : String(e) });
+      logger.warn('Failed to open browser automatically; open the URL to finish sign-in', { url: flow.url, error: e instanceof Error ? e.message : String(e) });
     });
     const { email } = await this.waitForOAuthCompletion(flow.state);
     await this.deletePendingAuth(flow.state);
@@ -894,7 +894,7 @@ export class LoopbackOAuthProvider implements OAuth2TokenStorageProvider {
               if (!this.openedStates.has(state)) {
                 this.openedStates.add(state);
                 openUrl(error.descriptor.url).catch((e: unknown) => {
-                  logger.info('Failed to open browser automatically', { error: e instanceof Error ? e.message : String(e) });
+                  logger.warn('Failed to open browser automatically; open the URL to finish sign-in', { url: authUrl.href, error: e instanceof Error ? e.message : String(e) });
                 });
               }
 

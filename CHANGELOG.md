@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.6.3] - 2026-12-29
+
+### Fixed
+
+- When the browser cannot be opened during sign-in (`login()` and the middleware), a warning gives the authorization URL to open. The call still waits for the callback.
+
 ## [2.6.2] - 2026-12-29
 
 ### Fixed
