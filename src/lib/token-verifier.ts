@@ -8,7 +8,9 @@
 import type { ProviderTokens } from '@mcp-z/oauth';
 import { OAuthError, OAuthErrorCode } from '@modelcontextprotocol/server';
 import { fetchWithTimeout } from './fetch-with-timeout.ts';
-import { verifyTimeout } from './verify-timeout.ts';
+
+// Bounds the verify request so a hung provider cannot hold a request forever.
+const VERIFY_TIMEOUT_MS = 30000;
 
 /**
  * Authentication information from token verification
@@ -64,7 +66,7 @@ export class DcrTokenVerifier {
             Authorization: `Bearer ${token}`,
           },
         },
-        verifyTimeout.ms
+        VERIFY_TIMEOUT_MS
       );
 
       if (!response.ok) {

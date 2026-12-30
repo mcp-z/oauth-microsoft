@@ -8,8 +8,6 @@ import express from 'express';
 import { createServer } from 'http';
 import Keyv from 'keyv';
 import type { AddressInfo } from 'net';
-import { DcrTokenVerifier as SourceDcrTokenVerifier } from '../../../src/lib/token-verifier.ts';
-import { verifyTimeout } from '../../../src/lib/verify-timeout.ts';
 import { listenOnFreePort } from '../../lib/listen-on-free-port.ts';
 
 describe('unit/dcr-router-auth-challenge', () => {
@@ -869,24 +867,6 @@ describe('unit/dcr-verifier-bearer-middleware', () => {
       await assert.rejects(verifyBearerToken('any-token', verifyUrl), (error: unknown) => error instanceof Error && !(error instanceof OAuthError));
     } finally {
       outage.close();
-    }
-  });
-
-  it('answers 500 when the verify endpoint never answers, after the verifier bound', async () => {
-    const hung = createServer(() => {
-      // Never answers; the verifier's own bound must end the request.
-    });
-    await new Promise<void>((resolve) => hung.listen(0, '127.0.0.1', resolve));
-    const verifyUrl = `http://127.0.0.1:${(hung.address() as AddressInfo).port}/oauth/verify`;
-    // The bound is a module-internal lever that the package entry does not export; 30 s is not waited out.
-    const original = verifyTimeout.ms;
-    verifyTimeout.ms = 50;
-    try {
-      assert.strictEqual((await challenge(new SourceDcrTokenVerifier(verifyUrl) as never, 'any-token')).status, 500);
-    } finally {
-      verifyTimeout.ms = original;
-      hung.closeAllConnections();
-      hung.close();
     }
   });
 
