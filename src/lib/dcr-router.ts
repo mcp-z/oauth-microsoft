@@ -34,6 +34,14 @@ function isCimdClientId(clientId: unknown): clientId is string {
   }
 }
 
+// stdout carries MCP JSON-RPC over stdio, so nothing here writes to it.
+const logger = {
+  info: console.error,
+  error: console.error,
+  warn: console.warn,
+  debug: () => {},
+};
+
 /** RFC 6750 §3.1 invalid_token challenge: the client must obtain a new token by signing in again. */
 function sendInvalidToken(res: Response, description: string) {
   return res.status(401).set('WWW-Authenticate', `Bearer error="invalid_token", error_description="${description}"`).json({ error: 'invalid_token', error_description: description });
@@ -82,12 +90,7 @@ export function createDcrRouter(config: DcrRouterConfig): express.Router {
       tenantId: clientConfig.tenantId ?? 'common',
       scope,
       verifyEndpoint: `${baseUrl}/oauth/verify`,
-      logger: {
-        info: console.log,
-        error: console.error,
-        warn: console.warn,
-        debug: () => {},
-      },
+      logger,
     });
 
   // @deprecated Never runs behind `connectHttp`, which mounts `/mcp` ahead of this router and ends the response.
@@ -783,6 +786,7 @@ export function createDcrRouter(config: DcrRouterConfig): express.Router {
         providerTokens = await createProvider(tokenData.scope).refreshAccessToken(providerTokens.refreshToken);
       } catch (error) {
         if (isRevokedRefreshToken(error)) return sendInvalidToken(res, 'Provider refresh token is revoked or expired; sign in again');
+        logger.error('Failed to refresh provider tokens', { error: error instanceof Error ? error.message : String(error) });
         return res.status(502).json({ error: 'server_error', error_description: 'Failed to refresh provider tokens' });
       }
     }
@@ -790,7 +794,8 @@ export function createDcrRouter(config: DcrRouterConfig): express.Router {
       tokenData = { ...tokenData, providerTokens };
       try {
         await dcrUtils.persistProviderTokenRefresh(store, tokenData);
-      } catch {
+      } catch (error) {
+        logger.error('Failed to persist refreshed provider tokens', { error: error instanceof Error ? error.message : String(error) });
         return res.status(500).json({
           error: 'server_error',
           error_description: 'Failed to persist refreshed provider tokens',

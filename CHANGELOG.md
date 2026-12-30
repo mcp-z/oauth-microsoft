@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.6.2] - 2026-12-29
+
+### Fixed
+
+- The DCR router writes its provider log messages to stderr instead of stdout, and logs the cause when `/oauth/verify` cannot refresh or save provider tokens.
+
 ## [2.6.0] - 2026-12-28
 
 ### Added
