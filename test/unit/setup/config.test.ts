@@ -331,7 +331,8 @@ describe('parseConfig: --auth=authorization-server', () => {
     assert.throws(() => parseConfig([...args, '--authorization-server-client-secret=nope'], env, HTTP), /AUTHORIZATION_SERVER_CLIENT_SECRET/);
     assert.throws(() => parseConfig([...args, '--authorization-server-audience='], env, HTTP), /--authorization-server-audience/);
     assert.throws(() => parseConfig([...args, '--authorization-server-audience'], env, HTTP), /--authorization-server-audience/);
-    assert.throws(() => parseConfig(args, { ...env, AUTHORIZATION_SERVER_AUDIENCE: '' }, HTTP), /AUTHORIZATION_SERVER_AUDIENCE/);
+    assert.throws(() => parseConfig([...args, '--authorization-server-audience='], env, HTTP), /--authorization-server-audience is empty or has no value/);
+    assert.deepStrictEqual(parseConfig(args, { ...env, AUTHORIZATION_SERVER_AUDIENCE: '' }, HTTP), parseConfig(args, env, HTTP));
     assert.throws(() => parseConfig(args, env, { type: 'stdio' }), /HTTP transport/);
     assert.throws(() => parseConfig(args, env), /HTTP transport/);
     assert.throws(() => parseConfig(['--auth=dcr'], { MS_CLIENT_ID: 'id', MS_TENANT_ID: 'common' }, HTTP), /--auth=dcr.*--auth=authorization-server/);
