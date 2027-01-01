@@ -1,5 +1,31 @@
 # Changelog
 
+## [3.0.0] - 2026-12-31
+
+Requires `@mcp-z/oauth` `^3.0.0` and Node.js `>=20`. MCP HTTP servers using external sign-in now delegate to any RFC 8414 authorization server through `AuthorizationServerProvider` instead of the removed `/oauth/verify` and embedded DCR flows.
+
+### Added
+
+- `AuthorizationServerProvider` (with `AuthorizationServerProviderConfig` and re-exported `AuthorizationServerConfig`, `AuthorizationServerBearerAuth`, `VerifiedToken`, `ProviderAccess`, `TokenExchangeSettings`): wraps `@mcp-z/oauth`'s `AuthorizationServer` for Microsoft Graph MCP HTTP servers. Exposes `start()`, `bearerAuth()`, `protectedResourceMetadata()`, `verifiedToken()`, `toAuthProvider()`, `getUserEmail()` (`mail` or `userPrincipalName` from `https://graph.microsoft.com/v1.0/me`), and `authMiddleware()` (refuses any call not verified by this instance's `bearerAuth()`).
+- `--auth=authorization-server` (`AUTH_MODE=authorization-server`) in `parseConfig()`, delegating to `@mcp-z/oauth`'s `parseAuthorizationServerConfig` for `--authorization-server-url`, `--authorization-server-client-id`, `AUTHORIZATION_SERVER_CLIENT_SECRET`, `--authorization-server-audience`, `--token-exchange-url`, `--token-exchange-params`, and `--token-exchange-token-field`. `MS_CLIENT_ID` and `MS_TENANT_ID` are not required in this mode.
+
+### Changed
+
+- `parseConfig(args, env, transport?)` and `createConfig(transport?)` now take `transport?: { type: TransportType; port?: number | undefined }` (matching `@mcp-z/server`'s `parseConfig`) instead of `transport?: TransportType`; passing a string such as `'stdio'` or `'http'` now throws a clear error.
+- `OAuthConfig` is now a discriminated union: `{ auth: 'loopback-oauth' | 'device-code'; clientId: string; tenantId: string; ... } | { auth: 'authorization-server'; authorizationServer: AuthorizationServerConfig }`.
+
+### Removed
+
+- `createDcrRouter` / `DcrRouterConfig` (embedded Authorization Server) and self-hosted DCR settings (`--auth=dcr`, `--dcr-mode`, `DCR_MODE`, `--dcr-store-uri`, `DCR_STORE_URI`, `--dcr-verify-url`, `DCR_VERIFY_URL`): use `--auth=authorization-server` with `AuthorizationServerProvider`.
+- `DcrOAuthProvider` / `DcrOAuthProviderConfig`, `DcrTokenVerifier`, `verifyBearerToken` / `VerificationResult`, `AuthInfo`, `parseDcrConfig`, and `DcrConfig`: replaced by `AuthorizationServerProvider` and `parseConfig()` with `--auth=authorization-server`.
+- Unused and removed-DCR types from `src/types.ts`: `AccessToken`, `AuthorizationCode`, `DcrClientInformation`, `DcrClientMetadata`, `RegisteredClient`, `ProviderTokens`, `OAuthClientConfig`, and `UserAuthProvider`.
+- `cimd` and `client-id-metadata` package keywords (CIMD is handled by the authorization server).
+
+### Fixed
+
+- `LoopbackOAuthProvider`'s ephemeral callback server now returns `400` and keeps listening when a callback arrives with a missing or mismatched `state`, instead of aborting the active sign-in flow.
+- Removed the unreachable `REQUIRES_AUTHENTICATION` / `AccountManagerError` catch in `LoopbackOAuthProvider.authMiddleware()`.
+
 ## [2.6.5] - 2026-12-30
 
 ### Fixed

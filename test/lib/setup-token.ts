@@ -18,10 +18,8 @@ import * as path from 'path';
 import { fileURLToPath } from 'url';
 import { DeviceCodeProvider } from '../../src/providers/device-code.ts';
 import { LoopbackOAuthProvider } from '../../src/providers/loopback-oauth.ts';
-import { createConfig } from '../../src/setup/config.ts';
+import { createConfig } from './config.ts';
 import { MS_SCOPE } from './constants.ts';
-import { loadDcrTokens } from './dcr-token-helper.ts';
-import { setupDcrToken } from './setup-dcr-token.ts';
 import { logger } from './test-utils.ts';
 
 const config = createConfig();
@@ -141,106 +139,6 @@ async function setupToken(): Promise<void> {
 
   console.log('');
 
-  // Step 3: Generate DCR token
-  console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-  console.log('Step 3/3: DCR OAuth Flow');
-  console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-  console.log('');
-
-  // Get DCR-specific credentials from environment - completely separate from loopback config
-  const dcrClientId = process.env.MS_TEST_DCR_CLIENT_ID;
-  const dcrClientSecret = process.env.MS_TEST_DCR_CLIENT_SECRET;
-  const dcrTenantId = process.env.MS_TEST_DCR_TENANT_ID;
-
-  if (!dcrClientId || !dcrTenantId) {
-    console.log('⚠️  Skipping DCR token setup - MS_TEST_DCR_CLIENT_ID or MS_TEST_DCR_TENANT_ID not set');
-    console.log('   Set MS_TEST_DCR_CLIENT_ID, MS_TEST_DCR_CLIENT_SECRET, and MS_TEST_DCR_TENANT_ID in .env.test to enable DCR testing');
-    console.log('');
-  } else {
-    // Check for existing DCR tokens
-    let existingDcrToken = await loadDcrTokens();
-
-    // Try to refresh if token exists but is expired
-    if (existingDcrToken && existingDcrToken.providerExpiresAt <= Date.now()) {
-      console.log('⚠️  Existing DCR token expired. Attempting to refresh...');
-      console.log('');
-
-      try {
-        // Refresh the Microsoft access token using DCR tenant
-        const tokenUrl = `https://login.microsoftonline.com/${dcrTenantId}/oauth2/v2.0/token`;
-        const params: Record<string, string> = {
-          refresh_token: existingDcrToken.providerRefreshToken,
-          client_id: dcrClientId,
-          grant_type: 'refresh_token',
-        };
-        if (dcrClientSecret) {
-          params.client_secret = dcrClientSecret;
-        }
-
-        const response = await fetch(tokenUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          body: new URLSearchParams(params).toString(),
-        });
-
-        if (response.ok) {
-          const tokenResponse = (await response.json()) as {
-            access_token: string;
-            refresh_token?: string;
-            expires_in?: number;
-          };
-
-          // Update stored token with refreshed access token
-          const dcrTokenPath = path.join(process.cwd(), '.tokens/dcr.json');
-          const dcrStore = new Keyv({
-            store: new KeyvFile({ filename: dcrTokenPath }),
-          });
-
-          existingDcrToken.providerAccessToken = tokenResponse.access_token;
-          existingDcrToken.providerRefreshToken = tokenResponse.refresh_token || existingDcrToken.providerRefreshToken;
-          existingDcrToken.providerExpiresAt = Date.now() + (tokenResponse.expires_in ?? 3600) * 1000;
-
-          await dcrStore.set('microsoft', existingDcrToken);
-
-          console.log('✅ DCR token refreshed successfully!');
-          console.log('');
-        } else {
-          console.log('⚠️  Token refresh failed. Starting new OAuth flow...');
-          console.log('');
-          existingDcrToken = undefined; // Force new OAuth flow
-        }
-      } catch (error) {
-        console.log('⚠️  Token refresh error:', error instanceof Error ? error.message : String(error));
-        console.log('   Starting new OAuth flow...');
-        console.log('');
-        existingDcrToken = undefined; // Force new OAuth flow
-      }
-    }
-
-    if (existingDcrToken && existingDcrToken.providerExpiresAt > Date.now()) {
-      console.log('✅ Valid DCR token available!');
-      console.log(`   Client ID: ${existingDcrToken.clientId}`);
-      console.log('');
-    } else {
-      // Import DCR setup helper
-
-      const dcrOptions: Parameters<typeof setupDcrToken>[0] = {
-        clientId: dcrClientId,
-        scope: MS_SCOPE,
-        logger,
-      };
-      if (dcrClientSecret) {
-        dcrOptions.clientSecret = dcrClientSecret;
-      }
-      if (dcrTenantId) {
-        dcrOptions.tenantId = dcrTenantId;
-      }
-      await setupDcrToken(dcrOptions);
-    }
-  }
-
-  console.log('');
-
   // Final summary
   console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
   console.log('✅ All tokens generated successfully!');
@@ -249,10 +147,8 @@ async function setupToken(): Promise<void> {
   console.log(`📧 Loopback: ${loopbackEmail} (accountId='${loopbackEmail}')`);
   console.log(`📧 Device code: ${deviceEmail} (accountId='device-code')`);
   console.log(`📁 Loopback/Device tokens: ${tokenStorePath}`);
-  console.log('📁 DCR tokens: .tokens/dcr.json');
   console.log('');
   console.log('Run `npm test` to verify Microsoft Graph integration');
-  console.log('Run `npm test` to verify the loopback and DCR flows');
 }
 
 // Run if executed directly

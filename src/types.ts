@@ -3,18 +3,15 @@
  * No dependencies on other @mcp-z packages except @mcp-z/oauth
  */
 
-// Import shared types from base @mcp-z/oauth package
-// Public types (will be re-exported)
-// Internal-only types (not re-exported, used by providers)
-import type { AccessToken, AuthFlowDescriptor, AuthorizationCode, CachedToken, DcrClientInformation, DcrClientMetadata, Logger, OAuth2TokenStorageProvider, ProviderTokens, RegisteredClient, ToolHandler, ToolModule, UserAuthProvider } from '@mcp-z/oauth';
+// Shared types from base @mcp-z/oauth package
+import type { AuthFlowDescriptor, AuthorizationServerBearerAuth, AuthorizationServerConfig, CachedToken, Logger, OAuth2TokenStorageProvider, ProviderAccess, TokenExchangeSettings, ToolHandler, ToolModule, VerifiedToken } from '@mcp-z/oauth';
 import type { ServerContext } from '@modelcontextprotocol/server';
 import type { Keyv } from 'keyv';
 
 // Re-export error class
 export { AuthRequiredError } from '@mcp-z/oauth';
 // Re-export only essential shared types for public API
-// Make internal types available for internal use without exporting
-export type { AccessToken, AuthFlowDescriptor, AuthorizationCode, CachedToken, DcrClientInformation, DcrClientMetadata, Logger, OAuth2TokenStorageProvider, ProviderTokens, RegisteredClient, ServerContext, ToolHandler, ToolModule, UserAuthProvider };
+export type { AuthFlowDescriptor, AuthorizationServerBearerAuth, AuthorizationServerConfig, CachedToken, Logger, OAuth2TokenStorageProvider, ProviderAccess, ServerContext, TokenExchangeSettings, ToolHandler, ToolModule, VerifiedToken };
 
 // ============================================================================
 // Core Authentication Types
@@ -32,66 +29,28 @@ export type MicrosoftService = string;
 // ============================================================================
 
 /**
- * OAuth client configuration for upstream provider
+ * Microsoft OAuth configuration, as `parseConfig` reads it: the sign-in method and what that method needs.
  * @public
  */
-export interface OAuthClientConfig {
-  /** OAuth client ID for upstream provider */
-  clientId: string;
-  /** OAuth client secret (optional for some flows) */
-  clientSecret?: string;
-  /** Tenant/directory ID (for multi-tenant providers) */
-  tenantId?: string;
-}
-
-/**
- * Microsoft OAuth configuration interface.
- * Contains all OAuth-related configuration from CLI arguments and environment variables.
- * @public
- */
-export interface OAuthConfig {
-  /** OAuth client ID */
-  clientId: string;
-  /** OAuth client secret (optional for public clients) */
-  clientSecret?: string;
-  /** Azure AD tenant ID */
-  tenantId: string;
-  /** OAuth adapter mode */
-  auth: 'loopback-oauth' | 'device-code' | 'dcr';
-  /** Whether to run in headless mode (no browser interaction) */
-  headless: boolean;
-  /** Optional redirect URI override (defaults to ephemeral loopback) */
-  redirectUri?: string;
-}
-
-/**
- * DCR configuration for dynamic client registration
- * @public
- */
-export interface DcrConfig {
-  /**
-   * DCR mode: self-hosted (runs own OAuth server) or external (uses Auth0/Stitch)
-   * @deprecated Ignored: no mcp-z server reads this field. Parsing is unchanged.
-   */
-  mode: 'self-hosted' | 'external';
-  /**
-   * External verification endpoint URL (required for external mode)
-   * @deprecated Ignored: no mcp-z server reads this field. Parsing is unchanged.
-   */
-  verifyUrl?: string;
-  /** DCR client storage URI (required for self-hosted mode) */
-  storeUri?: string;
-  /** OAuth client ID for Microsoft Graph */
-  clientId: string;
-  /** OAuth client secret (optional for public clients) */
-  clientSecret?: string;
-  /** Azure AD tenant ID */
-  tenantId: string;
-  /** OAuth scopes to request */
-  scope: string;
-  /** Logger instance */
-  logger?: Logger;
-}
+export type OAuthConfig =
+  | {
+      auth: 'loopback-oauth' | 'device-code';
+      /** OAuth client ID */
+      clientId: string;
+      /** OAuth client secret (optional for public clients) */
+      clientSecret?: string;
+      /** Azure AD tenant ID */
+      tenantId: string;
+      /** Whether to run in headless mode (no browser interaction) */
+      headless: boolean;
+      /** Optional redirect URI override (defaults to ephemeral loopback) */
+      redirectUri?: string;
+    }
+  | {
+      /** An authorization server signs people in; no Microsoft client of this server's own is involved. */
+      auth: 'authorization-server';
+      authorizationServer: AuthorizationServerConfig;
+    };
 
 /**
  * Configuration for loopback OAuth client
@@ -146,10 +105,6 @@ export interface AuthContext {
    * Account being used (for logging, debugging)
    */
   accountId: string;
-
-  /**
-   * User ID (multi-tenant only)
-   */
 }
 
 /**
@@ -193,5 +148,6 @@ export interface EnrichedExtra extends ServerContext {
 /**
  * Auth required response interface
  * Re-exported from @mcp-z/oauth for consistency
+ * @public
  */
 export type { AuthRequired, AuthRequiredBranch } from './schemas/index.ts';

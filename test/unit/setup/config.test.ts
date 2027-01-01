@@ -1,6 +1,13 @@
 import '../../lib/env-loader.ts';
-import { type DcrConfig, type OAuthConfig, parseConfig, parseDcrConfig } from '@mcp-z/oauth-microsoft';
+import { type OAuthConfig, parseConfig } from '@mcp-z/oauth-microsoft';
 import assert from 'assert';
+import type { LocalOAuthConfig } from '../../lib/config.ts';
+
+/** The configuration of the modes with a Microsoft client of their own. */
+const local = (config: OAuthConfig): LocalOAuthConfig => {
+  assert.notStrictEqual(config.auth, 'authorization-server');
+  return config as LocalOAuthConfig;
+};
 
 describe('parseConfig', () => {
   describe('Environment variables', () => {
@@ -11,7 +18,7 @@ describe('parseConfig', () => {
         MS_TENANT_ID: 'common',
       };
 
-      const config = parseConfig([], env);
+      const config = local(parseConfig([], env));
 
       assert.strictEqual(config.clientId, 'test-client-id');
       assert.strictEqual(config.clientSecret, 'test-client-secret');
@@ -24,7 +31,7 @@ describe('parseConfig', () => {
         MS_TENANT_ID: 'organizations',
       };
 
-      const config = parseConfig([], env);
+      const config = local(parseConfig([], env));
 
       assert.strictEqual(config.clientId, 'test-client-id');
       assert.strictEqual(config.clientSecret, undefined);
@@ -88,7 +95,7 @@ describe('parseConfig', () => {
         MS_TENANT_ID: 'consumers',
       };
 
-      const config = parseConfig([], env);
+      const config = local(parseConfig([], env));
 
       assert.strictEqual(config.clientId, 'test-client-id');
       assert.strictEqual(config.clientSecret, undefined);
@@ -104,7 +111,7 @@ describe('parseConfig', () => {
           MS_TENANT_ID: tenantId,
         };
 
-        const config = parseConfig([], env);
+        const config = local(parseConfig([], env));
         assert.strictEqual(config.tenantId, tenantId);
       }
     });
@@ -113,19 +120,14 @@ describe('parseConfig', () => {
   describe('Default values', () => {
     it('defaults to loopback-oauth auth mode', () => {
       const env = { MS_CLIENT_ID: 'test-id', MS_TENANT_ID: 'common' };
-      const config = parseConfig([], env);
+      const config = local(parseConfig([], env));
 
       assert.strictEqual(config.auth, 'loopback-oauth');
     });
 
-    it('defaults to single-user context (loopback OAuth only supports single-user)', () => {
-      const env = { MS_CLIENT_ID: 'test-id', MS_TENANT_ID: 'common' };
-      const _config = parseConfig([], env);
-    });
-
     it('defaults headless to false when not specified', () => {
       const env = { MS_CLIENT_ID: 'test-id', MS_TENANT_ID: 'common' };
-      const config = parseConfig([], env);
+      const config = local(parseConfig([], env));
 
       assert.strictEqual(config.headless, false);
     });
@@ -134,42 +136,42 @@ describe('parseConfig', () => {
   describe('CLI arguments', () => {
     it('parses --headless flag', () => {
       const env = { MS_CLIENT_ID: 'test-id', MS_TENANT_ID: 'common' };
-      const config = parseConfig(['--headless'], env);
+      const config = local(parseConfig(['--headless'], env));
 
       assert.strictEqual(config.headless, true);
     });
 
     it('parses --redirect-uri', () => {
       const env = { MS_CLIENT_ID: 'test-id', MS_TENANT_ID: 'common' };
-      const config = parseConfig(['--redirect-uri=https://api.example.com/callback'], env);
+      const config = local(parseConfig(['--redirect-uri=https://api.example.com/callback'], env));
 
       assert.strictEqual(config.redirectUri, 'https://api.example.com/callback');
     });
 
     it('parses --tenant-id', () => {
       const env = { MS_CLIENT_ID: 'test-id', MS_TENANT_ID: 'common' };
-      const config = parseConfig(['--tenant-id=organizations'], env);
+      const config = local(parseConfig(['--tenant-id=organizations'], env));
 
       assert.strictEqual(config.tenantId, 'organizations');
     });
 
     it('CLI --headless overrides env HEADLESS', () => {
       const env = { MS_CLIENT_ID: 'test-id', MS_TENANT_ID: 'common', HEADLESS: 'false' };
-      const config = parseConfig(['--headless'], env);
+      const config = local(parseConfig(['--headless'], env));
 
       assert.strictEqual(config.headless, true);
     });
 
     it('CLI --tenant-id overrides env MS_TENANT_ID', () => {
       const env = { MS_CLIENT_ID: 'test-id', MS_TENANT_ID: 'common' };
-      const config = parseConfig(['--tenant-id=organizations'], env);
+      const config = local(parseConfig(['--tenant-id=organizations'], env));
 
       assert.strictEqual(config.tenantId, 'organizations');
     });
 
     it('CLI --redirect-uri overrides env REDIRECT_URI', () => {
       const env = { MS_CLIENT_ID: 'test-id', MS_TENANT_ID: 'common', REDIRECT_URI: 'http://localhost:3000/old' };
-      const config = parseConfig(['--redirect-uri=http://localhost:8080/oauth/callback'], env);
+      const config = local(parseConfig(['--redirect-uri=http://localhost:8080/oauth/callback'], env));
 
       assert.strictEqual(config.redirectUri, 'http://localhost:8080/oauth/callback');
     });
@@ -178,14 +180,14 @@ describe('parseConfig', () => {
   describe('Environment variable fallbacks', () => {
     it('uses HEADLESS env var', () => {
       const env = { MS_CLIENT_ID: 'test-id', MS_TENANT_ID: 'common', HEADLESS: 'true' };
-      const config = parseConfig([], env);
+      const config = local(parseConfig([], env));
 
       assert.strictEqual(config.headless, true);
     });
 
     it('uses REDIRECT_URI env var', () => {
       const env = { MS_CLIENT_ID: 'test-id', MS_TENANT_ID: 'common', REDIRECT_URI: 'http://localhost:8080/oauth/callback' };
-      const config = parseConfig([], env);
+      const config = local(parseConfig([], env));
 
       assert.strictEqual(config.redirectUri, 'http://localhost:8080/oauth/callback');
     });
@@ -195,14 +197,14 @@ describe('parseConfig', () => {
     describe('Valid modes', () => {
       it('parses --auth=loopback-oauth', () => {
         const env = { MS_CLIENT_ID: 'test-id', MS_TENANT_ID: 'common' };
-        const config = parseConfig(['--auth=loopback-oauth'], env);
+        const config = local(parseConfig(['--auth=loopback-oauth'], env));
 
         assert.strictEqual(config.auth, 'loopback-oauth');
       });
 
       it('parses --auth=device-code', () => {
         const env = { MS_CLIENT_ID: 'test-id', MS_TENANT_ID: 'common' };
-        const config = parseConfig(['--auth=device-code'], env);
+        const config = local(parseConfig(['--auth=device-code'], env));
 
         assert.strictEqual(config.auth, 'device-code');
       });
@@ -221,14 +223,14 @@ describe('parseConfig', () => {
     describe('AUTH_MODE environment variable', () => {
       it('uses AUTH_MODE env var', () => {
         const env = { MS_CLIENT_ID: 'test-id', MS_TENANT_ID: 'common', AUTH_MODE: 'loopback-oauth' };
-        const config = parseConfig([], env);
+        const config = local(parseConfig([], env));
 
         assert.strictEqual(config.auth, 'loopback-oauth');
       });
 
       it('CLI --auth overrides AUTH_MODE env var', () => {
         const env = { MS_CLIENT_ID: 'test-id', MS_TENANT_ID: 'common', AUTH_MODE: 'loopback-oauth' };
-        const config = parseConfig(['--auth=device-code'], env);
+        const config = local(parseConfig(['--auth=device-code'], env));
 
         assert.strictEqual(config.auth, 'device-code');
       });
@@ -243,315 +245,111 @@ describe('parseConfig', () => {
         MS_TENANT_ID: 'common',
       };
 
-      const config: OAuthConfig = parseConfig([], env);
+      const config = local(parseConfig([], env));
 
-      // Type assertions - should compile without errors
       assert.ok(typeof config.clientId === 'string');
       assert.ok(typeof config.clientSecret === 'string' || config.clientSecret === undefined);
       assert.ok(typeof config.tenantId === 'string');
-      assert.ok(config.auth === 'loopback-oauth' || config.auth === 'device-code' || config.auth === 'dcr');
+      assert.ok(config.auth === 'loopback-oauth' || config.auth === 'device-code');
       assert.ok(typeof config.headless === 'boolean');
       assert.ok(typeof config.redirectUri === 'string' || config.redirectUri === undefined);
     });
   });
 
   describe('Transport validation', () => {
-    it('allows DCR mode with HTTP transport', () => {
-      const env = { MS_CLIENT_ID: 'test-id', MS_TENANT_ID: 'common' };
-      const config = parseConfig(['--auth=dcr'], env, 'http');
-
-      assert.strictEqual(config.auth, 'dcr');
-    });
-
-    it('allows DCR mode when transport not specified', () => {
-      const env = { MS_CLIENT_ID: 'test-id', MS_TENANT_ID: 'common' };
-      const config = parseConfig(['--auth=dcr'], env);
-
-      assert.strictEqual(config.auth, 'dcr');
-    });
-
-    it('throws error for DCR mode with stdio transport', () => {
-      const env = { MS_CLIENT_ID: 'test-id', MS_TENANT_ID: 'common' };
-
-      assert.throws(() => parseConfig(['--auth=dcr'], env, 'stdio'), {
-        name: 'Error',
-        message: 'DCR authentication mode requires HTTP transport. DCR is not supported with stdio transport.',
-      });
-    });
-
-    it('throws error for DCR mode via AUTH_MODE env var with stdio transport', () => {
-      const env = { MS_CLIENT_ID: 'test-id', MS_TENANT_ID: 'common', AUTH_MODE: 'dcr' };
-
-      assert.throws(() => parseConfig([], env, 'stdio'), {
-        name: 'Error',
-        message: 'DCR authentication mode requires HTTP transport. DCR is not supported with stdio transport.',
-      });
-    });
-
     it('allows loopback-oauth mode with stdio transport', () => {
       const env = { MS_CLIENT_ID: 'test-id', MS_TENANT_ID: 'common' };
-      const config = parseConfig(['--auth=loopback-oauth'], env, 'stdio');
+      const config = local(parseConfig(['--auth=loopback-oauth'], env, { type: 'stdio' }));
 
       assert.strictEqual(config.auth, 'loopback-oauth');
     });
 
     it('allows device-code mode with stdio transport', () => {
       const env = { MS_CLIENT_ID: 'test-id', MS_TENANT_ID: 'common' };
-      const config = parseConfig(['--auth=device-code'], env, 'stdio');
+      const config = local(parseConfig(['--auth=device-code'], env, { type: 'stdio' }));
 
       assert.strictEqual(config.auth, 'device-code');
+    });
+
+    it('refuses REDIRECT_URI with stdio transport', () => {
+      const env = { MS_CLIENT_ID: 'test-id', MS_TENANT_ID: 'common', REDIRECT_URI: 'http://localhost:8080/oauth/callback' };
+
+      assert.throws(() => parseConfig([], env, { type: 'stdio' }), /REDIRECT_URI requires HTTP transport/);
     });
   });
 });
 
-describe('parseDcrConfig', () => {
-  const testScope = 'https://graph.microsoft.com/.default';
+describe('parseConfig: --auth=authorization-server', () => {
+  const HTTP = { type: 'http' as const, port: 3000 };
+  const args = ['--auth=authorization-server', '--authorization-server-url=https://auth.example.com', '--authorization-server-client-id=mcp-microsoft'];
+  const env = { AUTHORIZATION_SERVER_CLIENT_SECRET: 'the-secret-value' };
 
-  describe('Valid configurations', () => {
-    it('parses valid self-hosted mode with all environment variables', () => {
-      const env = {
-        DCR_MODE: 'self-hosted',
-        DCR_STORE_URI: 'file://.dcr.json',
-        MS_CLIENT_ID: 'test-client-id',
-        MS_CLIENT_SECRET: 'test-client-secret',
-        MS_TENANT_ID: 'common',
-      };
+  it('returns the authorization server settings and needs no Microsoft client id or tenant id', () => {
+    const config = parseConfig(args, env, HTTP);
+    assert.strictEqual(config.auth, 'authorization-server');
+    assert.ok(config.auth === 'authorization-server');
+    assert.deepStrictEqual(config.authorizationServer, { issuer: 'https://auth.example.com', resource: 'http://localhost:3000/mcp', clientId: 'mcp-microsoft', clientSecret: 'the-secret-value' });
+    assert.ok(!('clientId' in config), "no Microsoft client of this server's own");
+    assert.ok(!('tenantId' in config), "no Microsoft tenant of this server's own");
+  });
 
-      const config = parseDcrConfig([], env, testScope);
-
-      assert.strictEqual(config.mode, 'self-hosted');
-      assert.strictEqual(config.storeUri, 'file://.dcr.json');
-      assert.strictEqual(config.clientId, 'test-client-id');
-      assert.strictEqual(config.clientSecret, 'test-client-secret');
-      assert.strictEqual(config.tenantId, 'common');
-      assert.strictEqual(config.scope, testScope);
-      assert.strictEqual(config.verifyUrl, undefined);
-    });
-
-    it('parses valid external mode with verifyUrl', () => {
-      const env = {
-        DCR_MODE: 'external',
-        DCR_VERIFY_URL: 'https://auth.example.com/oauth/verify',
-        MS_CLIENT_ID: 'test-client-id',
-        MS_CLIENT_SECRET: 'test-client-secret',
-        MS_TENANT_ID: 'organizations',
-      };
-
-      const config = parseDcrConfig([], env, testScope);
-
-      assert.strictEqual(config.mode, 'external');
-      assert.strictEqual(config.verifyUrl, 'https://auth.example.com/oauth/verify');
-      assert.strictEqual(config.clientId, 'test-client-id');
-      assert.strictEqual(config.clientSecret, 'test-client-secret');
-      assert.strictEqual(config.tenantId, 'organizations');
-      assert.strictEqual(config.scope, testScope);
-      assert.strictEqual(config.storeUri, undefined);
-    });
-
-    it('parses config with optional client secret omitted', () => {
-      const env = {
-        DCR_MODE: 'self-hosted',
-        DCR_STORE_URI: 'file://.dcr.json',
-        MS_CLIENT_ID: 'test-client-id',
-        MS_TENANT_ID: 'common',
-      };
-
-      const config = parseDcrConfig([], env, testScope);
-
-      assert.strictEqual(config.clientId, 'test-client-id');
-      assert.strictEqual(config.clientSecret, undefined);
+  it('reads the mode from AUTH_MODE, the address from BASE_URL, and the optional settings', () => {
+    const config = parseConfig(
+      ['--authorization-server-audience=api://the-api', '--token-exchange-url=https://auth.example.com/exchange', '--token-exchange-params=requested_token_use=on_behalf_of&grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer', '--token-exchange-token-field=assertion'],
+      { ...env, AUTH_MODE: 'authorization-server', AUTHORIZATION_SERVER_URL: 'https://auth.example.com', AUTHORIZATION_SERVER_CLIENT_ID: 'c', BASE_URL: 'https://mcp.example.com' },
+      HTTP
+    );
+    assert.ok(config.auth === 'authorization-server');
+    assert.strictEqual(config.authorizationServer.resource, 'https://mcp.example.com/mcp');
+    assert.strictEqual(config.authorizationServer.audience, 'api://the-api');
+    assert.deepStrictEqual(config.authorizationServer.tokenExchange, {
+      endpoint: 'https://auth.example.com/exchange',
+      grantType: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+      subjectTokenField: 'assertion',
+      parameters: { requested_token_use: 'on_behalf_of' },
     });
   });
 
-  describe('Default values', () => {
-    it('defaults to self-hosted mode when DCR_MODE not specified', () => {
-      const env = {
-        DCR_STORE_URI: 'file://.dcr.json',
-        MS_CLIENT_ID: 'test-client-id',
-        MS_TENANT_ID: 'common',
-      };
-
-      const config = parseDcrConfig([], env, testScope);
-
-      assert.strictEqual(config.mode, 'self-hosted');
-      assert.strictEqual(config.storeUri, 'file://.dcr.json');
-    });
+  it('refuses to start, naming the setting, when one is missing, empty, secret as CLI arg, non-HTTP, or --auth=dcr or a removed setting is used', () => {
+    assert.throws(() => parseConfig(args.slice(0, 2), env, HTTP), /--authorization-server-client-id/);
+    assert.throws(() => parseConfig(args, {}, HTTP), /AUTHORIZATION_SERVER_CLIENT_SECRET/);
+    assert.throws(() => parseConfig([...args, '--authorization-server-client-secret=nope'], env, HTTP), /AUTHORIZATION_SERVER_CLIENT_SECRET/);
+    assert.throws(() => parseConfig([...args, '--authorization-server-audience='], env, HTTP), /--authorization-server-audience/);
+    assert.throws(() => parseConfig([...args, '--authorization-server-audience'], env, HTTP), /--authorization-server-audience/);
+    assert.throws(() => parseConfig(args, { ...env, AUTHORIZATION_SERVER_AUDIENCE: '' }, HTTP), /AUTHORIZATION_SERVER_AUDIENCE/);
+    assert.throws(() => parseConfig(args, env, { type: 'stdio' }), /HTTP transport/);
+    assert.throws(() => parseConfig(args, env), /HTTP transport/);
+    assert.throws(() => parseConfig(['--auth=dcr'], { MS_CLIENT_ID: 'id', MS_TENANT_ID: 'common' }, HTTP), /--auth=dcr.*--auth=authorization-server/);
+    assert.throws(() => parseConfig([], { MS_CLIENT_ID: 'id', MS_TENANT_ID: 'common', AUTH_MODE: 'dcr' }, HTTP), /--auth=dcr.*--auth=authorization-server/);
+    assert.throws(() => parseConfig([], { MS_CLIENT_ID: 'id', MS_TENANT_ID: 'common', DCR_MODE: 'external' }, HTTP), /DCR_MODE.*--auth=authorization-server/);
+    assert.throws(() => parseConfig([], { MS_CLIENT_ID: 'id', MS_TENANT_ID: 'common', DCR_STORE_URI: 'file:///x' }, HTTP), /DCR_STORE_URI.*--auth=authorization-server/);
+    assert.throws(() => parseConfig([], { MS_CLIENT_ID: 'id', MS_TENANT_ID: 'common', DCR_VERIFY_URL: 'https://x.example.com' }, HTTP), /DCR_VERIFY_URL.*--auth=authorization-server/);
+    assert.throws(() => parseConfig(['--dcr-mode=external'], { MS_CLIENT_ID: 'id', MS_TENANT_ID: 'common' }), /--dcr-mode.*--auth=authorization-server/);
+    assert.throws(() => parseConfig(['--dcr-store-uri=file:///x'], { MS_CLIENT_ID: 'id', MS_TENANT_ID: 'common' }), /--dcr-store-uri.*--auth=authorization-server/);
+    assert.throws(() => parseConfig(['--dcr-verify-url=https://x.example.com'], { MS_CLIENT_ID: 'id', MS_TENANT_ID: 'common' }), /--dcr-verify-url.*--auth=authorization-server/);
   });
 
-  describe('CLI arguments override environment variables', () => {
-    it('CLI --dcr-mode overrides DCR_MODE env var', () => {
-      const env = {
-        DCR_MODE: 'self-hosted',
-        DCR_STORE_URI: 'file://.dcr.json',
-        DCR_VERIFY_URL: 'https://auth.example.com/oauth/verify',
-        MS_CLIENT_ID: 'test-client-id',
-        MS_TENANT_ID: 'common',
-      };
-
-      const config = parseDcrConfig(['--dcr-mode=external'], env, testScope);
-
-      assert.strictEqual(config.mode, 'external');
-      assert.strictEqual(config.verifyUrl, 'https://auth.example.com/oauth/verify');
-    });
-
-    it('CLI --dcr-verify-url overrides DCR_VERIFY_URL env var', () => {
-      const env = {
-        DCR_MODE: 'external',
-        DCR_VERIFY_URL: 'https://old.example.com/verify',
-        MS_CLIENT_ID: 'test-client-id',
-        MS_TENANT_ID: 'common',
-      };
-
-      const config = parseDcrConfig(['--dcr-verify-url=https://new.example.com/verify'], env, testScope);
-
-      assert.strictEqual(config.verifyUrl, 'https://new.example.com/verify');
-    });
-
-    it('CLI --dcr-store-uri overrides DCR_STORE_URI env var', () => {
-      const env = {
-        DCR_MODE: 'self-hosted',
-        DCR_STORE_URI: 'file://old-path/store.json',
-        MS_CLIENT_ID: 'test-client-id',
-        MS_TENANT_ID: 'common',
-      };
-
-      const config = parseDcrConfig(['--dcr-store-uri=file://new-path/store.json'], env, testScope);
-
-      assert.strictEqual(config.storeUri, 'file://new-path/store.json');
-    });
+  it('refuses the settings in any other mode, including the default, by argument or environment, and never shows the secret', () => {
+    assert.throws(() => parseConfig(['--authorization-server-url=https://auth.example.com'], { MS_CLIENT_ID: 'id', MS_TENANT_ID: 'common' }, HTTP), /only used with --auth=authorization-server/);
+    assert.throws(() => parseConfig(['--auth=loopback-oauth'], { MS_CLIENT_ID: 'id', MS_TENANT_ID: 'common', TOKEN_EXCHANGE_URL: 'https://auth.example.com/t' }, HTTP), /TOKEN_EXCHANGE_URL is only used with --auth=authorization-server/);
+    assert.throws(
+      () => parseConfig([], { MS_CLIENT_ID: 'id', MS_TENANT_ID: 'common', AUTHORIZATION_SERVER_CLIENT_SECRET: 'the-secret-value' }, HTTP),
+      (error: unknown) => error instanceof Error && /AUTHORIZATION_SERVER_CLIENT_SECRET/.test(error.message) && !error.message.includes('the-secret-value')
+    );
   });
 
-  describe('Invalid mode value', () => {
-    it('throws error for invalid --dcr-mode value', () => {
-      const env = {
-        MS_CLIENT_ID: 'test-client-id',
-        MS_TENANT_ID: 'common',
-      };
-
-      assert.throws(() => parseDcrConfig(['--dcr-mode=invalid'], env, testScope), {
-        name: 'Error',
-        message: 'Invalid --dcr-mode value: "invalid". Valid values: self-hosted, external',
-      });
-    });
-
-    it('throws error for invalid DCR_MODE env var', () => {
-      const env = {
-        DCR_MODE: 'invalid',
-        MS_CLIENT_ID: 'test-client-id',
-        MS_TENANT_ID: 'common',
-      };
-
-      assert.throws(() => parseDcrConfig([], env, testScope), {
-        name: 'Error',
-        message: 'Invalid --dcr-mode value: "invalid". Valid values: self-hosted, external',
-      });
-    });
+  it('refuses --auth given without a value, and an invalid --auth value', () => {
+    assert.throws(() => parseConfig(['--auth'], { MS_CLIENT_ID: 'id', MS_TENANT_ID: 'common' }, HTTP), /--auth is empty or has no value/);
+    assert.throws(() => parseConfig(['--auth=external'], { MS_CLIENT_ID: 'id', MS_TENANT_ID: 'common' }, HTTP), /Invalid --auth value: "external".*authorization-server/);
   });
 
-  describe('Mode-specific required field validation', () => {
-    it('throws error when verifyUrl missing in external mode', () => {
-      const env = {
-        DCR_MODE: 'external',
-        MS_CLIENT_ID: 'test-client-id',
-        MS_TENANT_ID: 'common',
-      };
-
-      assert.throws(() => parseDcrConfig([], env, testScope), {
-        name: 'Error',
-        message: 'DCR external mode requires --dcr-verify-url or DCR_VERIFY_URL environment variable',
-      });
-    });
-
-    it('throws error when MS_CLIENT_ID is missing', () => {
-      const env = {
-        DCR_MODE: 'self-hosted',
-        DCR_STORE_URI: 'file://.dcr.json',
-        MS_TENANT_ID: 'common',
-      };
-
-      assert.throws(() => parseDcrConfig([], env, testScope), {
-        name: 'Error',
-        message: 'Environment variable MS_CLIENT_ID is required for DCR configuration',
-      });
-    });
-
-    it('throws error when MS_CLIENT_ID is empty string', () => {
-      const env = {
-        DCR_MODE: 'self-hosted',
-        DCR_STORE_URI: 'file://.dcr.json',
-        MS_CLIENT_ID: '',
-        MS_TENANT_ID: 'common',
-      };
-
-      assert.throws(() => parseDcrConfig([], env, testScope), {
-        name: 'Error',
-        message: 'Environment variable MS_CLIENT_ID is required for DCR configuration',
-      });
-    });
-
-    it('throws error when MS_TENANT_ID is missing', () => {
-      const env = {
-        DCR_MODE: 'self-hosted',
-        DCR_STORE_URI: 'file://.dcr.json',
-        MS_CLIENT_ID: 'test-client-id',
-      };
-
-      assert.throws(() => parseDcrConfig([], env, testScope), {
-        name: 'Error',
-        message: 'Environment variable MS_TENANT_ID is required for DCR configuration',
-      });
-    });
-
-    it('throws error when MS_TENANT_ID is empty string', () => {
-      const env = {
-        DCR_MODE: 'self-hosted',
-        DCR_STORE_URI: 'file://.dcr.json',
-        MS_CLIENT_ID: 'test-client-id',
-        MS_TENANT_ID: '',
-      };
-
-      assert.throws(() => parseDcrConfig([], env, testScope), {
-        name: 'Error',
-        message: 'Environment variable MS_TENANT_ID is required for DCR configuration',
-      });
-    });
+  it("does not look at other programs' variables", () => {
+    assert.strictEqual(parseConfig([], { MS_CLIENT_ID: 'id', MS_TENANT_ID: 'common', TOKEN_EXCHANGE_SECRET: 'x', AUTHORIZATION_SERVER_PORT: '1' }, HTTP).auth, 'loopback-oauth');
   });
 
-  describe('Type structure', () => {
-    it('returns correct type structure for self-hosted mode', () => {
-      const env = {
-        DCR_MODE: 'self-hosted',
-        DCR_STORE_URI: 'file://.dcr.json',
-        MS_CLIENT_ID: 'test-client-id',
-        MS_CLIENT_SECRET: 'test-secret',
-        MS_TENANT_ID: 'common',
-      };
-
-      const config: DcrConfig = parseDcrConfig([], env, testScope);
-
-      // Type assertions - should compile without errors
-      assert.ok(config.mode === 'self-hosted' || config.mode === 'external');
-      assert.ok(typeof config.verifyUrl === 'string' || config.verifyUrl === undefined);
-      assert.ok(typeof config.storeUri === 'string' || config.storeUri === undefined);
-      assert.ok(typeof config.clientId === 'string');
-      assert.ok(typeof config.clientSecret === 'string' || config.clientSecret === undefined);
-      assert.ok(typeof config.tenantId === 'string');
-      assert.ok(typeof config.scope === 'string');
-    });
-
-    it('returns correct type structure for external mode', () => {
-      const env = {
-        DCR_MODE: 'external',
-        DCR_VERIFY_URL: 'https://auth.example.com/oauth/verify',
-        MS_CLIENT_ID: 'test-client-id',
-        MS_TENANT_ID: 'common',
-      };
-
-      const config: DcrConfig = parseDcrConfig([], env, testScope);
-
-      assert.strictEqual(config.mode, 'external');
-      assert.strictEqual(typeof config.verifyUrl, 'string');
-      assert.strictEqual(config.storeUri, undefined);
-    });
+  it('rejects a non-object transport (such as a v2.6.5 string) with a clear error naming the expected shape', () => {
+    for (const bad of ['stdio', 'http', null, { type: 'ws' }] as unknown[]) {
+      assert.throws(() => parseConfig([], { MS_CLIENT_ID: 'id', MS_TENANT_ID: 'common' }, bad as never), /Invalid transport: expected \{ type: 'stdio' \| 'http', port\?: number \}/);
+    }
   });
 });
