@@ -13,12 +13,12 @@
 <section class="tsd-panel">
 <ul class="tsd-signatures">
 <li class="">
-<div class="tsd-signature tsd-anchor-link" id="parseconfig"><span class="tsd-kind-call-signature">parseConfig</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">args</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">env</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Record</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">string</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">undefined</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">transport</span><span class="tsd-signature-symbol">?:</span> <a href="../types/TransportType.html" class="tsd-signature-type tsd-kind-type-alias">TransportType</a><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/OAuthConfig.html" class="tsd-signature-type tsd-kind-interface">OAuthConfig</a><a href="#parseconfig" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-signature tsd-anchor-link" id="parseconfig"><span class="tsd-kind-call-signature">parseConfig</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">args</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">env</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Record</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">string</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">undefined</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">transport</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-symbol">{</span> <span class="tsd-kind-property">port</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span> <span class="tsd-kind-property">type</span><span class="tsd-signature-symbol">:</span> <a href="../types/TransportType.html" class="tsd-signature-type tsd-kind-type-alias">TransportType</a> <span class="tsd-signature-symbol">}</span><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <a href="../types/OAuthConfig.html" class="tsd-signature-type tsd-kind-type-alias">OAuthConfig</a><a href="#parseconfig" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Parse Microsoft OAuth configuration from CLI arguments and environment variables.</p>
 <p>CLI Arguments:</p>
 <ul>
-<li>--auth: OAuth mode ('loopback-oauth' | 'device-code' | 'dcr')
+<li>--auth: OAuth mode ('loopback-oauth' | 'device-code' | 'authorization-server')
 <ul>
 <li>Default: 'loopback-oauth' (if flag is omitted)</li>
 </ul>
@@ -26,8 +26,11 @@
 <li>--headless: Disable browser opening for OAuth flow (default: false, true in test env)</li>
 <li>--redirect-uri: Override OAuth redirect URI (default: ephemeral loopback)</li>
 <li>--tenant-id: Override Microsoft tenant ID</li>
+<li>--authorization-server-url, --authorization-server-client-id, --authorization-server-audience,
+--token-exchange-url, --token-exchange-params, --token-exchange-token-field (and AUTHORIZATION_SERVER_CLIENT_SECRET in the
+environment): with --auth=authorization-server, see <code>parseAuthorizationServerConfig</code> in @mcp-z/oauth</li>
 </ul>
-<p>Required environment variables:</p>
+<p>Required environment variables (not in authorization-server mode, where no Microsoft client of this server's own is involved):</p>
 <ul>
 <li>MS_CLIENT_ID: Azure AD application (client) ID</li>
 <li>MS_TENANT_ID: Azure AD tenant ID ('common', 'organizations', 'consumers', or tenant GUID)</li>
@@ -49,38 +52,27 @@
 <li><span><span class="tsd-kind-parameter">env</span>: <span class="tsd-signature-type">Record</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">string</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">undefined</span><span class="tsd-signature-symbol">&gt;</span></span>
 <div class="tsd-comment tsd-typography"><p>Environment variables object (typically process.env)</p>
 </div></li>
-<li><span><code class="tsd-tag">Optional</code><span class="tsd-kind-parameter">transport</span>: <a href="../types/TransportType.html" class="tsd-signature-type tsd-kind-type-alias">TransportType</a></span>
-<div class="tsd-comment tsd-typography"><p>Optional transport type. If 'stdio' and auth mode is 'dcr', throws an error.</p>
+<li><span><code class="tsd-tag">Optional</code><span class="tsd-kind-parameter">transport</span>: <span class="tsd-signature-symbol">{</span> <span class="tsd-kind-property">port</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span> <span class="tsd-kind-property">type</span><span class="tsd-signature-symbol">:</span> <a href="../types/TransportType.html" class="tsd-signature-type tsd-kind-type-alias">TransportType</a> <span class="tsd-signature-symbol">}</span></span>
+<div class="tsd-comment tsd-typography"><p>The transport, as <code>@mcp-z/server</code>'s <code>parseConfig</code> gives it. Needed for --auth=authorization-server (HTTP and a port) and to refuse a redirect URI over stdio.</p>
 </div></li></ul></div>
-<h4 class="tsd-returns-title">Returns <a href="../interfaces/OAuthConfig.html" class="tsd-signature-type tsd-kind-interface">OAuthConfig</a></h4><p>Parsed Microsoft OAuth configuration</p>
+<h4 class="tsd-returns-title">Returns <a href="../types/OAuthConfig.html" class="tsd-signature-type tsd-kind-type-alias">OAuthConfig</a></h4><p>Parsed Microsoft OAuth configuration</p>
 
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-throws">
-<h4 class="tsd-anchor-link" id="throws">Throws<a href="#throws" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>Error if required environment variables are missing, values are invalid, or DCR is used with stdio transport</p>
+<h4 class="tsd-anchor-link" id="throws">Throws<a href="#throws" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>Error that names the setting and what to do, when required values are missing, values are invalid or a setting does not fit the mode</p>
 </div>
 <div class="tsd-tag-example">
-<h4 class="tsd-anchor-link" id="example-default-mode-no-flags">Example: Default mode (no flags)<a href="#example-default-mode-no-flags" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="typescript"><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">config</span><span class="hl-1"> = </span><span class="hl-0">parseConfig</span><span class="hl-1">(</span><span class="hl-4">process</span><span class="hl-1">.</span><span class="hl-4">argv</span><span class="hl-1">, </span><span class="hl-4">process</span><span class="hl-1">.</span><span class="hl-4">env</span><span class="hl-1">);</span><br/><span class="hl-7">// { auth: &#39;loopback-oauth&#39; }</span>
+<h4 class="tsd-anchor-link" id="example-default-mode-no-flags">Example: Default mode (no flags)<a href="#example-default-mode-no-flags" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="typescript"><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">config</span><span class="hl-1"> = </span><span class="hl-0">parseConfig</span><span class="hl-1">(</span><span class="hl-4">process</span><span class="hl-1">.</span><span class="hl-4">argv</span><span class="hl-1">, </span><span class="hl-4">process</span><span class="hl-1">.</span><span class="hl-4">env</span><span class="hl-1">);</span><br/><span class="hl-7">// { auth: &#39;loopback-oauth&#39;, ... }</span>
 </code><button type="button">Copy</button></pre>
 
 </div>
 <div class="tsd-tag-example">
-<h4 class="tsd-anchor-link" id="example-override-auth-mode">Example: Override auth mode<a href="#example-override-auth-mode" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="typescript"><span class="hl-0">parseConfig</span><span class="hl-1">([</span><span class="hl-2">&#39;--auth=loopback-oauth&#39;</span><span class="hl-1">], </span><span class="hl-4">process</span><span class="hl-1">.</span><span class="hl-4">env</span><span class="hl-1">);</span><br/><span class="hl-0">parseConfig</span><span class="hl-1">([</span><span class="hl-2">&#39;--auth=device-code&#39;</span><span class="hl-1">], </span><span class="hl-4">process</span><span class="hl-1">.</span><span class="hl-4">env</span><span class="hl-1">);</span>
+<h4 class="tsd-anchor-link" id="example-an-authorization-server-signs-people-in">Example: An authorization server signs people in<a href="#example-an-authorization-server-signs-people-in" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="typescript"><span class="hl-0">parseConfig</span><span class="hl-1">([</span><span class="hl-2">&#39;--auth=authorization-server&#39;</span><span class="hl-1">, </span><span class="hl-2">&#39;--authorization-server-url=https://auth.example.com&#39;</span><span class="hl-1">, </span><span class="hl-2">&#39;--authorization-server-client-id=mcp&#39;</span><span class="hl-1">], { </span><span class="hl-4">AUTHORIZATION_SERVER_CLIENT_SECRET:</span><span class="hl-1"> </span><span class="hl-2">&#39;...&#39;</span><span class="hl-1"> }, { </span><span class="hl-4">type:</span><span class="hl-1"> </span><span class="hl-2">&#39;http&#39;</span><span class="hl-1">, </span><span class="hl-4">port:</span><span class="hl-1"> </span><span class="hl-9">3000</span><span class="hl-1"> });</span><br/><span class="hl-7">// { auth: &#39;authorization-server&#39;, authorizationServer: { issuer, resource: &#39;http://localhost:3000/mcp&#39;, clientId, clientSecret } }</span>
 </code><button type="button">Copy</button></pre>
 
-</div>
-<div class="tsd-tag-example">
-<h4 class="tsd-anchor-link" id="example-with-transport-validation">Example: With transport validation<a href="#example-with-transport-validation" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="typescript"><span class="hl-0">parseConfig</span><span class="hl-1">([</span><span class="hl-2">&#39;--auth=dcr&#39;</span><span class="hl-1">], </span><span class="hl-4">process</span><span class="hl-1">.</span><span class="hl-4">env</span><span class="hl-1">, </span><span class="hl-2">&#39;http&#39;</span><span class="hl-1">); </span><span class="hl-7">// OK</span><br/><span class="hl-0">parseConfig</span><span class="hl-1">([</span><span class="hl-2">&#39;--auth=dcr&#39;</span><span class="hl-1">], </span><span class="hl-4">process</span><span class="hl-1">.</span><span class="hl-4">env</span><span class="hl-1">, </span><span class="hl-2">&#39;stdio&#39;</span><span class="hl-1">); </span><span class="hl-7">// Throws error</span>
-</code><button type="button">Copy</button></pre>
-
-<p>Valid auth modes:</p>
-<ul>
-<li>loopback-oauth (default)</li>
-<li>device-code</li>
-<li>dcr (HTTP transport only)</li>
-</ul>
 </div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/mcp-z/oauth-microsoft/blob/0752ebdbfa401ad0bd5784653e459f793ab96f86/src/setup/config.ts#L104">setup/config.ts:104</a></li></ul></aside></div></li></ul></section></div>
+<li>Defined in <a href="https://github.com/mcp-z/oauth-microsoft/blob/2be3e7b2e235192a4aa95e8ab2c4abdc419bf004/src/setup/config.ts#L99">setup/config.ts:99</a></li></ul></aside></div></li></ul></section></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">
