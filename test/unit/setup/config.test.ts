@@ -185,6 +185,21 @@ describe('parseConfig', () => {
       assert.strictEqual(config.headless, true);
     });
 
+    it('refuses an argument without a value', () => {
+      for (const name of ['redirect-uri', 'tenant-id']) {
+        for (const args of [[`--${name}=`], [`--${name}`], [`--${name}`, '--headless']]) assert.throws(() => parseConfig(args, { MS_CLIENT_ID: 'test-id', MS_TENANT_ID: 'common' }), new RegExp(`--${name} is empty or has no value`));
+      }
+    });
+
+    it('refuses a value for --headless and --no-headless', () => {
+      for (const arg of ['--headless=', '--headless=true', '--no-headless=', '--no-headless=true']) assert.throws(() => parseConfig([arg], { MS_CLIENT_ID: 'test-id', MS_TENANT_ID: 'common' }), /do not pass a value/);
+    });
+
+    it('takes an empty REDIRECT_URI as not set', () => {
+      const env = { MS_CLIENT_ID: 'test-id', MS_TENANT_ID: 'common' };
+      assert.deepStrictEqual(parseConfig([], { ...env, REDIRECT_URI: '' }), parseConfig([], env));
+    });
+
     it('uses REDIRECT_URI env var', () => {
       const env = { MS_CLIENT_ID: 'test-id', MS_TENANT_ID: 'common', REDIRECT_URI: 'http://localhost:8080/oauth/callback' };
       const config = local(parseConfig([], env));

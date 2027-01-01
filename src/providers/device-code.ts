@@ -496,7 +496,8 @@ export class DeviceCodeProvider implements OAuth2TokenStorageProvider {
       // wrapAtPosition is now generic and returns T directly.
       withToolAuth: <T extends { name: string; config: unknown; handler: unknown }>(module: T) => wrapAtPosition(module, 1),
       withResourceAuth: <T extends { name: string; template?: unknown; config?: unknown; handler: unknown }>(module: T) => wrapAtPosition(module, 2),
-      withPromptAuth: <T extends { name: string; config: unknown; handler: unknown }>(module: T) => wrapAtPosition(module, 0),
+      // The SDK calls a prompt that declares argsSchema as (args, ctx), and any other prompt as (ctx).
+      withPromptAuth: <T extends { name: string; config: unknown; handler: unknown }>(module: T) => wrapAtPosition(module, (module.config as { argsSchema?: unknown } | undefined)?.argsSchema ? 1 : 0),
     };
   }
 }

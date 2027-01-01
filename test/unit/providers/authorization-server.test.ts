@@ -168,6 +168,41 @@ describe('unit/providers/authorization-server', () => {
     }
   });
 
+  it('gives prompts the signed-in person, with and without arguments', async () => {
+    const { createServer } = await import('http');
+    const server = createServer((req, res) => {
+      const origin = `http://127.0.0.1:${(server.address() as import('net').AddressInfo).port}`;
+      res.setHeader('content-type', 'application/json');
+      if (req.url?.includes('.well-known')) return void res.end(JSON.stringify({ issuer: origin, introspection_endpoint: `${origin}/introspect`, token_endpoint: `${origin}/token` }));
+      return void res.end(JSON.stringify({ active: true, sub: 'user-1', aud: 'https://mcp.example.com/mcp', client_id: 'c', scope: 'openid', exp: Math.floor(Date.now() / 1000) + 600 }));
+    });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const origin = `http://127.0.0.1:${(server.address() as import('net').AddressInfo).port}`;
+    const originalFetch = globalThis.fetch;
+    try {
+      globalThis.fetch = (async (input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) => (String(input).includes('graph.microsoft.com/v1.0/me') ? Response.json({ mail: 'person@example.com' }) : originalFetch(input, init))) as typeof fetch;
+      const provider = new AuthorizationServerProvider({ authorizationServer: { ...baseConfig, issuer: origin, getProviderAccess: async () => ({ accessToken: 'tok' }) }, logger });
+      const authInfo = await provider.bearerAuth().verifier.verifyAccessToken('mcp-tok');
+      const { withPromptAuth } = provider.authMiddleware();
+      type Extra = { http: unknown; authContext?: { accountId: string } };
+
+      const plain = withPromptAuth({ name: 'plain', config: {}, handler: async (extra: Extra) => extra.authContext?.accountId });
+      assert.strictEqual(await plain.handler({ http: { authInfo } }), 'person@example.com');
+
+      const args = { topic: 'x' };
+      const withArgs = withPromptAuth({ name: 'with-args', config: { argsSchema: {} }, handler: async (given: unknown, extra: Extra) => ({ given, accountId: extra.authContext?.accountId }) });
+      assert.deepStrictEqual(await withArgs.handler(args, { http: { authInfo } }), { given: { topic: 'x' }, accountId: 'person@example.com' });
+      await assert.rejects(
+        () => withArgs.handler({ http: { authInfo } }, { http: {} }),
+        (error: unknown) => error instanceof ProtocolError && error.code === ProtocolErrorCode.InvalidRequest
+      );
+    } finally {
+      globalThis.fetch = originalFetch;
+      server.closeAllConnections();
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+  });
+
   it('does not leak non-JSON Graph userinfo body in error or logger', async () => {
     const logged: unknown[] = [];
     const capturingLogger = {

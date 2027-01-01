@@ -1,5 +1,14 @@
 # Changelog
 
+## [3.0.1] - 2026-12-31
+
+### Fixed
+
+- Prompts that take arguments were always refused as not authenticated with `--auth=authorization-server`. In the other modes their handlers got `authContext` and `logger` on the arguments instead of on the request context. They now get both on the context, as tools do.
+- An empty `REDIRECT_URI` is taken as not set. Before, it turned headless mode on.
+- `--redirect-uri` and `--tenant-id` without a value are refused. Before, a following option could be taken as the value.
+- A value for `--no-headless` is refused, as it already was for `--headless`.
+
 ## [3.0.0] - 2026-12-31
 
 Requires `@mcp-z/oauth` `^3.0.0` and Node.js `>=20`. MCP HTTP servers using external sign-in now delegate to any RFC 8414 authorization server through `AuthorizationServerProvider` instead of the removed `/oauth/verify` and embedded DCR flows.
